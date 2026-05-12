@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UpStone - Abilene 1 (Silver Line)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            stone:  { 50:'#fafaf9',100:'#f5f5f4',200:'#e7e5e4',300:'#d6d3d1',400:'#a8a29e',500:'#78716c',600:'#57534e',700:'#44403c',800:'#292524',900:'#1c1917' },
+            amber:  { 50:'#fffbeb',100:'#fef3c7',200:'#fde68a',300:'#fcd34d',400:'#fbbf24',500:'#f59e0b',600:'#d97706',700:'#b45309',800:'#92400e',900:'#78350f' },
+          },
+          fontFamily: {
+            sans: ['IBM Plex Sans', 'Inter', 'system-ui', 'sans-serif'],
+            serif: ['Source Serif 4', 'Georgia', 'serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    body { background: #fdf8f2; }
+    .card-hover { transition: box-shadow 0.15s ease; }
+    .card-hover:hover { box-shadow: 0 6px 24px rgba(44,30,16,0.11); }
+
+    /* Phase timeline */
+    .phase-bar { height: 6px; border-radius: 3px; }
+    .phase-done { background: #44403c; }
+    .phase-active { background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 100%); animation: shimmer 2.5s linear infinite; background-size: 200% 100%; }
+    @keyframes shimmer { 0%{ background-position:200% 0 } 100%{ background-position:-200% 0 } }
+    .phase-future { background: #e7e5e4; }
+
+    /* Weather card */
+    .weather-day { transition: background 0.12s; }
+    .weather-day:hover { background: rgba(245,158,11,0.07); }
+
+    /* Stat card number */
+    .stat-num { font-variant-numeric: tabular-nums; }
+
+    .grain-bg::before { content:''; position:absolute; inset:0; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.035'/%3E%3C/svg%3E"); pointer-events:none; border-radius:inherit; }
+  </style>
+</head>
+<body class="font-sans text-stone-800 min-h-screen">
+
+  <!-- HEADER -->
+  <header class="bg-stone-900 text-stone-100 px-4 md:px-8 py-3 flex items-center gap-3 sticky top-0 z-30 shadow-lg">
+    <a href="index.html" class="flex items-center gap-2 shrink-0">
+      <span class="text-amber-400 font-serif font-semibold text-xl tracking-tight">UpStone</span>
+      <span class="text-stone-500 text-xs font-sans uppercase tracking-widest mt-0.5 hidden sm:block">Tracker</span>
+    </a>
+    <div class="flex-1 max-w-md mx-auto relative">
+      <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"/></svg>
+      <input type="text" placeholder="Search phases, suppliers, lots..." class="w-full bg-stone-800 text-stone-100 placeholder-stone-500 rounded-md pl-9 pr-3 py-2 text-sm border border-stone-700 focus:outline-none focus:border-amber-500 transition" />
+    </div>
+    <div class="flex items-center bg-stone-800 rounded-md border border-stone-700 shrink-0 overflow-hidden text-sm">
+      <button class="px-3 py-1.5 bg-amber-500 text-stone-900 font-semibold transition">Project Status</button>
+      <button class="px-3 py-1.5 text-stone-400 hover:text-stone-200 transition">LP Investors</button>
+    </div>
+  </header>
+
+  <!-- BREADCRUMB -->
+  <nav aria-label="Breadcrumb" class="px-4 md:px-8 py-2.5 border-b border-stone-200 bg-white text-sm text-stone-500 flex items-center gap-2 flex-wrap">
+    <a href="index.html" class="hover:text-stone-800 transition">All Projects</a>
+    <span class="text-stone-300">/</span>
+    <span class="text-stone-900 font-semibold" aria-current="page">Abilene 1 - Status</span>
+    <span class="text-stone-300">/</span>
+    <a href="phase-2-drilldown.html" class="hover:text-stone-800 transition">Abilene 1 - Progress</a>
+    <span class="ml-auto text-xs bg-stone-100 border border-stone-200 rounded px-2 py-0.5 font-mono text-stone-400">Demo data</span>
+  </nav>
+
+  <main class="px-4 md:px-8 py-6 max-w-7xl mx-auto">
+
+    <!-- PROJECT HEADER -->
+    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-6">
+      <div>
+        <div class="flex items-center gap-2 mb-1">
+          <h1 class="text-2xl font-semibold text-stone-900">Silver Line</h1>
+          <span class="text-sm text-stone-500 font-normal">/ Abilene 1</span>
+        </div>
+        <div class="flex items-center gap-3 text-sm text-stone-500 flex-wrap">
+          <span>72 homes</span>
+          <span class="text-stone-300">·</span>
+          <span>47 acres</span>
+          <span class="text-stone-300">·</span>
+          <span>Abilene, TX</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200 rounded-full px-3 py-1">Phase 2 - Infrastructure</span>
+        <button class="text-sm text-stone-600 border border-stone-200 bg-white rounded-md px-3 py-1.5 hover:bg-stone-50 transition">Edit</button>
+      </div>
+    </div>
+
+    <!-- HERO STAT CARDS -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+
+      <!-- Box 1: Available Funds -->
+      <div class="bg-white rounded-xl border border-stone-200 p-4 shadow-sm grain-bg relative overflow-hidden flex flex-col">
+        <p class="text-xs text-stone-600 font-semibold uppercase tracking-wider mb-2">Available Funds</p>
+        <p class="font-serif stat-num text-3xl font-semibold text-stone-900 leading-none mb-1">$1,280,000</p>
+        <p class="text-xs text-stone-500">of $1,980,000 raised</p>
+        <div class="mt-auto pt-3">
+          <div class="h-1.5 bg-stone-100 rounded-full overflow-hidden">
+            <div class="h-full bg-amber-500 rounded-full" style="width:65%"></div>
+          </div>
+          <p class="text-xs text-stone-500 mt-1.5">65% remaining</p>
+        </div>
+      </div>
+
+      <!-- Box 2: Spent to date -->
+      <div class="bg-white rounded-xl border border-stone-200 p-4 shadow-sm grain-bg relative overflow-hidden flex flex-col">
+        <p class="text-xs text-stone-600 font-semibold uppercase tracking-wider mb-2">Spent to date</p>
+        <p class="font-serif stat-num text-3xl font-semibold text-stone-900 leading-none mb-1">$700,000</p>
+        <p class="text-xs text-stone-500">Phase 1 + Phase 2 to date</p>
+        <div class="mt-auto pt-3">
+          <div class="flex items-center gap-2 text-xs text-stone-500">
+            <span class="inline-block w-2 h-2 rounded-sm bg-stone-600"></span>Land: $700K
+            <span class="inline-block w-2 h-2 rounded-sm bg-amber-400 ml-2"></span>Infra: ~$0
+          </div>
+          <p class="text-xs text-stone-500 mt-1.5">Land closed. Infra billing starts Q3.</p>
+        </div>
+      </div>
+
+      <!-- Box 3: Current phase -->
+      <div class="bg-white rounded-xl border border-stone-200 p-4 shadow-sm grain-bg relative overflow-hidden flex flex-col">
+        <p class="text-xs text-stone-600 font-semibold uppercase tracking-wider mb-2">Current phase</p>
+        <p class="font-serif text-base font-semibold text-stone-900 leading-snug mb-1">Phase 2 - Infrastructure</p>
+        <div class="flex items-center gap-1.5 mt-1">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+          <span class="text-xs font-semibold text-amber-700">Engineering &amp; Survey: In progress</span>
+        </div>
+        <p class="text-xs text-stone-500 mt-auto pt-3">CSI 02 21 00</p>
+      </div>
+
+      <!-- Box 4: Next deadline -->
+      <div class="bg-white rounded-xl border border-stone-200 p-4 shadow-sm grain-bg relative overflow-hidden flex flex-col">
+        <p class="text-xs text-stone-600 font-semibold uppercase tracking-wider mb-2">Next deadline</p>
+        <p class="font-serif text-base font-semibold text-stone-900 leading-snug mb-1">Erosion control plan submission</p>
+        <div class="flex items-center gap-1.5 mt-1">
+          <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+          <span class="text-xs font-semibold text-red-700">2026-05-15</span>
+          <span class="text-xs text-red-600 font-medium">· 4 days</span>
+        </div>
+        <p class="text-xs text-stone-500 mt-auto pt-3">Erosion &amp; Sediment Control (CSI 31 25 00)</p>
+      </div>
+
+    </div><!-- /hero stats -->
+
+    <!-- LOWER SECTION: Timeline + Alerts + Weather -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+
+      <!-- LEFT: Phase timeline + drill-down CTA -->
+      <div class="lg:col-span-2 space-y-4">
+
+        <!-- 3-Phase Timeline -->
+        <div class="bg-white rounded-xl border border-stone-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-semibold text-stone-700 uppercase tracking-wider">Project Timeline</h2>
+            <span class="text-xs text-stone-400">Est. sellout: 2028</span>
+          </div>
+
+          <!-- Timeline phases -->
+          <div class="space-y-4">
+
+            <!-- Phase 1 -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5 text-sm">
+                <div class="flex items-center gap-2">
+                  <span class="w-5 h-5 rounded-full bg-stone-700 flex items-center justify-center shrink-0">
+                    <svg class="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+                  </span>
+                  <span class="font-medium text-stone-700">Phase 1 - Land</span>
+                </div>
+                <span class="text-xs text-stone-500 font-semibold bg-stone-100 border border-stone-200 rounded px-2 py-0.5">Complete</span>
+              </div>
+              <div class="ml-7">
+                <div class="phase-bar phase-done w-full mb-1"></div>
+                <div class="flex justify-between text-xs text-stone-400">
+                  <span>Land closed 2025-Q4</span>
+                  <span>8 sub-phases done</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Phase 2 -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5 text-sm">
+                <div class="flex items-center gap-2">
+                  <span class="w-5 h-5 rounded-full bg-amber-500 flex items-center justify-center shrink-0">
+                    <svg class="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M19 9l-7 7-7-7"/></svg>
+                  </span>
+                  <span class="font-semibold text-stone-900">Phase 2 - Infrastructure</span>
+                </div>
+                <span class="text-xs text-amber-700 font-semibold bg-amber-50 border border-amber-200 rounded px-2 py-0.5">In progress</span>
+              </div>
+              <div class="ml-7">
+                <div class="phase-bar phase-active w-full mb-1" style="background: linear-gradient(90deg,#44403c 8%,#f59e0b 8%,#fbbf24 35%,#e7e5e4 35%)"></div>
+                <div class="flex justify-between text-xs text-stone-400">
+                  <span>Started 2026-05-01</span>
+                  <span>Est. complete 2026-08-15</span>
+                </div>
+
+                <!-- Inline sub-phases: current + next 2 -->
+                <div class="mt-4 space-y-3.5 border-l-2 border-amber-200 pl-4">
+                  <div class="flex items-center justify-between text-sm">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+                      <span class="font-semibold text-stone-800 truncate">Engineering &amp; Survey</span>
+                      <span class="text-xs text-stone-400 hidden sm:inline">CSI 02 21 00</span>
+                    </div>
+                    <div class="flex items-center gap-2.5 shrink-0">
+                      <span class="text-amber-700 font-semibold">60%</span>
+                      <span class="text-stone-500 hidden sm:inline text-sm">In progress</span>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between text-sm">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="w-2 h-2 rounded-full bg-stone-300 shrink-0"></span>
+                      <span class="font-medium text-stone-700 truncate">Erosion control plan</span>
+                      <span class="text-xs text-stone-400 hidden sm:inline">CSI 31 25 00</span>
+                    </div>
+                    <div class="flex items-center gap-2.5 shrink-0">
+                      <span class="text-stone-500 text-sm">Starts 2026-05-15</span>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between text-sm">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="w-2 h-2 rounded-full bg-stone-300 shrink-0"></span>
+                      <span class="font-medium text-stone-700 truncate">Grading &amp; Earthwork</span>
+                      <span class="text-xs text-stone-400 hidden sm:inline">CSI 31 20 00</span>
+                    </div>
+                    <div class="flex items-center gap-2.5 shrink-0">
+                      <span class="text-stone-500 text-sm">Starts 2026-06-01</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mt-3 flex items-center justify-between">
+                  <a href="phase-2-drilldown.html" class="inline-flex items-center gap-1.5 text-xs text-amber-700 hover:text-amber-900 font-semibold border border-amber-200 bg-amber-50 rounded px-2.5 py-1 transition hover:bg-amber-100">
+                    View Phase 2 details
+                    <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                  </a>
+                  <span class="text-xs text-stone-400">12 sub-phases total</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Phase 3 -->
+            <div class="opacity-50">
+              <div class="flex items-center justify-between mb-1.5 text-sm">
+                <div class="flex items-center gap-2">
+                  <span class="w-5 h-5 rounded-full bg-stone-200 flex items-center justify-center shrink-0">
+                    <span class="text-stone-400 text-xs font-bold">3</span>
+                  </span>
+                  <span class="font-medium text-stone-500">Phase 3 - Home Building</span>
+                </div>
+                <span class="text-xs text-stone-400 font-medium bg-stone-100 border border-stone-200 rounded px-2 py-0.5">Not started</span>
+              </div>
+              <div class="ml-7">
+                <div class="phase-bar phase-future w-full mb-1"></div>
+                <div class="flex justify-between text-xs text-stone-400">
+                  <span>Starts summer 2026</span>
+                  <span>72 lots, Draw schedule TBD</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Alerts Hub -->
+        <div class="bg-white rounded-xl border border-stone-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-semibold text-stone-700 uppercase tracking-wider">Alerts</h2>
+            <span class="text-xs font-semibold bg-red-50 text-red-700 border border-red-200 rounded-full px-2 py-0.5">3 active</span>
+          </div>
+          <div class="space-y-2.5">
+
+            <div class="flex items-start gap-3 p-3 bg-red-50 border border-red-200 rounded-lg text-sm">
+              <svg class="w-4 h-4 text-red-500 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2z"/></svg>
+              <div>
+                <p class="font-medium text-red-900">Erosion control plan due 2026-05-15</p>
+                <p class="text-xs text-red-700 mt-0.5">4 days. Assigned: Lopez Engineering. TCEQ TPDES permit dependency.</p>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-3 p-3 bg-amber-50 border border-amber-200 rounded-lg text-sm">
+              <svg class="w-4 h-4 text-amber-500 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 0 0 4 4h9a5 5 0 0 0 1.82-9.69A7 7 0 1 0 3 15z"/></svg>
+              <div>
+                <p class="font-medium text-amber-900">Rain forecast 2026-05-13</p>
+                <p class="text-xs text-amber-700 mt-0.5">2-inch event. May delay grading start. Earthwork sub (Lone Star Grading) notified.</p>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-3 p-3 bg-stone-50 border border-stone-200 rounded-lg text-sm">
+              <svg class="w-4 h-4 text-stone-400 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z"/></svg>
+              <div>
+                <p class="font-medium text-stone-700">Survey control monuments: pending review</p>
+                <p class="text-xs text-stone-500 mt-0.5">Uploaded 2026-05-09. Awaiting Lopez Engineering sign-off.</p>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div><!-- /left col -->
+
+      <!-- RIGHT: Weather widget -->
+      <div class="space-y-4">
+        <div class="bg-white rounded-xl border border-stone-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-semibold text-stone-700 uppercase tracking-wider">7-Day Weather</h2>
+            <span class="text-xs text-stone-400">Abilene, TX</span>
+          </div>
+
+          <div class="space-y-0.5">
+            <!-- Day 1 -->
+            <div class="weather-day grid grid-cols-[4rem_1.5rem_1fr_auto] items-center gap-2 rounded-md px-2 py-1 text-xs">
+              <span class="text-stone-600">Mon 5/11</span>
+              <span class="text-base text-center leading-none">☀️</span>
+              <span class="text-stone-700 font-medium">Sunny</span>
+              <span class="text-stone-500 font-mono">84° / 62°</span>
+            </div>
+            <!-- Day 2 -->
+            <div class="weather-day grid grid-cols-[4rem_1.5rem_1fr_auto] items-center gap-2 rounded-md px-2 py-1 text-xs">
+              <span class="text-stone-600">Tue 5/12</span>
+              <span class="text-base text-center leading-none">⛅</span>
+              <span class="text-stone-700 font-medium">P. cloudy</span>
+              <span class="text-stone-500 font-mono">81° / 60°</span>
+            </div>
+            <!-- Day 3 - RAIN HIGHLIGHTED -->
+            <div class="weather-day grid grid-cols-[4rem_1.5rem_1fr_auto] items-center gap-2 rounded-md px-2 py-1 text-xs bg-sky-50 border border-sky-200">
+              <span class="text-sky-700 font-semibold">Wed 5/13</span>
+              <span class="text-base text-center leading-none">🌧️</span>
+              <span class="text-sky-700 font-semibold">Rain</span>
+              <span class="text-sky-700 font-mono font-semibold">2 in.</span>
+            </div>
+            <!-- Day 4 -->
+            <div class="weather-day grid grid-cols-[4rem_1.5rem_1fr_auto] items-center gap-2 rounded-md px-2 py-1 text-xs">
+              <span class="text-sky-700">Thu 5/14</span>
+              <span class="text-base text-center leading-none">🌦️</span>
+              <span class="text-sky-700 font-medium">Showers</span>
+              <span class="text-sky-700 font-mono">72° / 58°</span>
+            </div>
+            <!-- Day 5 -->
+            <div class="weather-day grid grid-cols-[4rem_1.5rem_1fr_auto] items-center gap-2 rounded-md px-2 py-1 text-xs">
+              <span class="text-stone-600">Fri 5/15</span>
+              <span class="text-base text-center leading-none">⛅</span>
+              <span class="text-stone-700 font-medium">Clearing</span>
+              <span class="text-stone-500 font-mono">76° / 57°</span>
+            </div>
+            <!-- Day 6 -->
+            <div class="weather-day grid grid-cols-[4rem_1.5rem_1fr_auto] items-center gap-2 rounded-md px-2 py-1 text-xs">
+              <span class="text-stone-600">Sat 5/16</span>
+              <span class="text-base text-center leading-none">☀️</span>
+              <span class="text-stone-700 font-medium">Sunny</span>
+              <span class="text-stone-500 font-mono">82° / 60°</span>
+            </div>
+            <!-- Day 7 -->
+            <div class="weather-day grid grid-cols-[4rem_1.5rem_1fr_auto] items-center gap-2 rounded-md px-2 py-1 text-xs">
+              <span class="text-stone-600">Sun 5/17</span>
+              <span class="text-base text-center leading-none">☀️</span>
+              <span class="text-stone-700 font-medium">Sunny</span>
+              <span class="text-stone-500 font-mono">85° / 63°</span>
+            </div>
+          </div>
+
+          <p class="text-xs text-stone-400 mt-3 text-center">Wed rain may delay grading start. Monitor SWPPP.</p>
+        </div>
+
+        <!-- Quick links -->
+        <div class="bg-white rounded-xl border border-stone-200 p-4 shadow-sm">
+          <h2 class="text-sm font-semibold text-stone-700 uppercase tracking-wider mb-3">Quick Access</h2>
+          <div class="space-y-2 text-sm">
+            <a href="phase-2-drilldown.html" class="flex items-center justify-between p-2.5 rounded-lg hover:bg-amber-50 border border-transparent hover:border-amber-200 transition text-stone-700 hover:text-amber-800">
+              <span class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 0 1 3 16.382V5.618a1 1 0 0 1 1.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0 0 21 18.382V7.618a1 1 0 0 0-1.447-.894L15 9m0 8V9m0 0L9 7"/></svg>
+                Phase 2 drill-down
+              </span>
+              <svg class="w-3.5 h-3.5 text-stone-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+            </a>
+            <div class="flex items-center justify-between p-2.5 rounded-lg hover:bg-stone-50 border border-transparent hover:border-stone-200 transition text-stone-700 cursor-pointer">
+              <span class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-stone-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z"/></svg>
+                Documents (14)
+              </span>
+              <svg class="w-3.5 h-3.5 text-stone-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+            </div>
+            <div class="flex items-center justify-between p-2.5 rounded-lg hover:bg-stone-50 border border-transparent hover:border-stone-200 transition text-stone-700 cursor-pointer">
+              <span class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-stone-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2m2 4h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2z"/></svg>
+                Contracts (3)
+              </span>
+              <svg class="w-3.5 h-3.5 text-stone-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+            </div>
+            <div class="flex items-center justify-between p-2.5 rounded-lg hover:bg-stone-50 border border-transparent hover:border-stone-200 transition text-stone-700 cursor-pointer">
+              <span class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-stone-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 0 1 2-2h.93a2 2 0 0 0 1.664-.89l.812-1.22A2 2 0 0 1 10.07 4h3.86a2 2 0 0 1 1.664.89l.812 1.22A2 2 0 0 0 18.07 7H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
+                Photos (28)
+              </span>
+              <svg class="w-3.5 h-3.5 text-stone-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /right col -->
+    </div><!-- /lower grid -->
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="px-4 md:px-8 py-4 border-t border-stone-200 flex items-center justify-between text-xs text-stone-400 mt-6">
+    <span>UpStone Tracker &nbsp;·&nbsp; Built for builders. Honest with investors.</span>
+    <span class="bg-stone-100 border border-stone-200 rounded px-2 py-1 font-mono">Demo data</span>
+  </footer>
+
+</body>
+</html>

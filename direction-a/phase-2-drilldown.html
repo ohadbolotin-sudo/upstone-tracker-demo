@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UpStone - Abilene 1 Phase 2 Drill-Down</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            stone:  { 50:'#fafaf9',100:'#f5f5f4',200:'#e7e5e4',300:'#d6d3d1',400:'#a8a29e',500:'#78716c',600:'#57534e',700:'#44403c',800:'#292524',900:'#1c1917' },
+            amber:  { 50:'#fffbeb',100:'#fef3c7',200:'#fde68a',300:'#fcd34d',400:'#fbbf24',500:'#f59e0b',600:'#d97706',700:'#b45309',800:'#92400e',900:'#78350f' },
+          },
+          fontFamily: {
+            sans: ['IBM Plex Sans', 'Inter', 'system-ui', 'sans-serif'],
+            serif: ['Source Serif 4', 'Georgia', 'serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    body { background: #fdf8f2; }
+
+    /* Category accordion */
+    .category-header { cursor: pointer; user-select: none; }
+    .category-body { overflow: hidden; transition: max-height 0.3s ease, opacity 0.3s ease; max-height: 0; opacity: 0; }
+    .category-body.open { max-height: 2000px; opacity: 1; }
+    .chevron { transition: transform 0.25s ease; }
+    .chevron.open { transform: rotate(90deg); }
+
+    /* Cascade animation */
+    .cascade-row { transition: background-color 0.4s ease, transform 0.3s ease; }
+    .cascade-highlight { background-color: #fef3c7 !important; }
+    .cascade-shifted .date-cell {
+      color: #b45309;
+      font-weight: 600;
+    }
+    .cascade-reason {
+      display: none;
+      animation: fadeSlideIn 0.35s ease forwards;
+    }
+    .cascade-reason.show { display: flex; }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateX(-8px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    /* Pulse for "simulate" button */
+    .simulate-btn {
+      animation: gentlePulse 2.5s ease-in-out infinite;
+      position: relative;
+    }
+    .simulate-btn::after {
+      content: '';
+      position: absolute;
+      inset: -3px;
+      border-radius: 8px;
+      border: 2px solid #f59e0b;
+      opacity: 0;
+      animation: ringPulse 2.5s ease-in-out infinite;
+    }
+    @keyframes gentlePulse { 0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,0.3)} 50%{box-shadow:0 0 0 6px rgba(245,158,11,0)} }
+    @keyframes ringPulse { 0%{opacity:0.5;transform:scale(1)} 100%{opacity:0;transform:scale(1.12)} }
+    .simulate-btn.fired { animation: none; }
+    .simulate-btn.fired::after { display: none; }
+
+    /* Completion bar shimmer */
+    .phase-active-bar { background: linear-gradient(90deg,#44403c 8%,#f59e0b 8%,#fbbf24 25%,#e7e5e4 25%); }
+
+    .grain-bg::before { content:''; position:absolute; inset:0; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.035'/%3E%3C/svg%3E"); pointer-events:none; border-radius:inherit; }
+
+    /* subphase entity chips */
+    .entity-chip { transition: background 0.12s; }
+    .entity-chip:hover { background: rgba(245,158,11,0.12); }
+  </style>
+</head>
+<body class="font-sans text-stone-800 min-h-screen">
+
+  <!-- HEADER -->
+  <header class="bg-stone-900 text-stone-100 px-4 md:px-8 py-3 flex items-center gap-3 sticky top-0 z-30 shadow-lg">
+    <a href="index.html" class="flex items-center gap-2 shrink-0">
+      <span class="text-amber-400 font-serif font-semibold text-xl tracking-tight">UpStone</span>
+      <span class="text-stone-500 text-xs font-sans uppercase tracking-widest mt-0.5 hidden sm:block">Tracker</span>
+    </a>
+    <div class="flex-1 max-w-md mx-auto relative">
+      <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"/></svg>
+      <input type="text" placeholder="Search phases, suppliers, lots..." class="w-full bg-stone-800 text-stone-100 placeholder-stone-500 rounded-md pl-9 pr-3 py-2 text-sm border border-stone-700 focus:outline-none focus:border-amber-500 transition" />
+    </div>
+    <div class="flex items-center bg-stone-800 rounded-md border border-stone-700 shrink-0 overflow-hidden text-sm">
+      <button class="px-3 py-1.5 bg-amber-500 text-stone-900 font-semibold">Project Status</button>
+      <button class="px-3 py-1.5 text-stone-400 hover:text-stone-200 transition">LP Investors</button>
+    </div>
+  </header>
+
+  <!-- BREADCRUMB -->
+  <nav aria-label="Breadcrumb" class="px-4 md:px-8 py-2.5 border-b border-stone-200 bg-white text-sm text-stone-500 flex items-center gap-2 flex-wrap">
+    <a href="index.html" class="hover:text-stone-800 transition">All Projects</a>
+    <span class="text-stone-300">/</span>
+    <a href="abilene-1.html" class="hover:text-stone-800 transition">Abilene 1 - Status</a>
+    <span class="text-stone-300">/</span>
+    <span id="breadcrumb-phase" class="text-stone-900 font-semibold" aria-current="page">Abilene 1 - Progress</span>
+    <span class="ml-auto text-xs bg-stone-100 border border-stone-200 rounded px-2 py-0.5 font-mono text-stone-400">Demo data</span>
+  </nav>
+
+  <main class="px-4 md:px-8 py-6 max-w-5xl mx-auto">
+
+    <!-- ================================================ -->
+    <!-- PHASE STEPPER NAVIGATION                          -->
+    <!-- Desktop: horizontal stepper, all 3 visible        -->
+    <!-- Mobile: dropdown with active phase + big chevron  -->
+    <!-- ================================================ -->
+
+    <!-- DESKTOP STEPPER STRIP (compact, hidden on mobile) -->
+    <div class="hidden md:block mb-5">
+      <div role="tablist" aria-label="Project phases" class="grid grid-cols-3 text-sm border-b border-stone-200">
+
+        <!-- Phase 1 (complete, clickable) -->
+        <button role="tab" id="phase-tab-1" aria-selected="false" aria-controls="phase-panel-1" data-phase="1" onclick="switchPhase(1)" class="group relative cursor-pointer flex items-center justify-center gap-2.5 px-4 py-2.5 hover:bg-stone-50 transition border-b-2 border-transparent">
+          <span class="w-5 h-5 rounded-full bg-stone-700 flex items-center justify-center shrink-0">
+            <svg class="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+          </span>
+          <span class="font-medium text-stone-700 group-hover:text-stone-900">Phase 1 - Land</span>
+          <span class="text-xs text-stone-400">Complete</span>
+        </button>
+
+        <!-- Phase 2 (active) -->
+        <button role="tab" id="phase-tab-2" aria-selected="true" aria-controls="phase-panel-2" data-phase="2" onclick="switchPhase(2)" class="group relative cursor-pointer flex items-center justify-center gap-2.5 px-4 py-2.5 hover:bg-amber-50/40 transition border-b-2 border-amber-500 -mb-px">
+          <span class="w-5 h-5 rounded-full bg-amber-500 flex items-center justify-center shrink-0">
+            <span class="w-2 h-2 rounded-full bg-white"></span>
+          </span>
+          <span class="font-semibold text-stone-900">Phase 2 - Infrastructure</span>
+          <span class="text-xs text-amber-700 font-semibold">In progress</span>
+        </button>
+
+        <!-- Phase 3 (future, clickable) -->
+        <button role="tab" id="phase-tab-3" aria-selected="false" aria-controls="phase-panel-3" data-phase="3" onclick="switchPhase(3)" class="group relative cursor-pointer flex items-center justify-center gap-2.5 px-4 py-2.5 hover:bg-stone-50 transition border-b-2 border-transparent">
+          <span class="w-5 h-5 rounded-full bg-stone-200 flex items-center justify-center shrink-0">
+            <span class="text-stone-400 text-[10px] font-bold">3</span>
+          </span>
+          <span class="font-medium text-stone-500 group-hover:text-stone-700">Phase 3 - Home Building</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- MOBILE DROPDOWN (hidden on desktop) -->
+    <div class="md:hidden mb-5">
+      <button id="mobile-phase-trigger" aria-haspopup="true" aria-expanded="false" onclick="toggleMobilePhase()" class="w-full bg-white rounded-xl border border-stone-200 p-4 shadow-sm flex items-center justify-between gap-3 text-left">
+        <div class="flex items-center gap-3 min-w-0 flex-1">
+          <span class="w-7 h-7 rounded-full bg-amber-500 flex items-center justify-center shrink-0">
+            <span class="w-2.5 h-2.5 rounded-full bg-white"></span>
+          </span>
+          <div class="min-w-0">
+            <p id="mobile-phase-name" class="font-semibold text-stone-900 text-sm truncate">Phase 2 - Infrastructure</p>
+            <p id="mobile-phase-status" class="text-xs text-amber-700 font-medium">In progress</p>
+          </div>
+        </div>
+        <!-- LARGE chevron for mobile, clearly visible per user request -->
+        <svg id="mobile-chevron" class="w-7 h-7 text-stone-600 shrink-0 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/>
+        </svg>
+      </button>
+
+      <!-- Dropdown options (hidden by default) -->
+      <div id="mobile-phase-dropdown" class="hidden mt-1 bg-white rounded-xl border border-stone-200 shadow-lg divide-y divide-stone-100 overflow-hidden">
+        <button onclick="switchPhase(1); toggleMobilePhase();" class="w-full p-3 flex items-center gap-3 hover:bg-stone-50 transition text-left">
+          <span class="w-7 h-7 rounded-full bg-stone-700 flex items-center justify-center shrink-0">
+            <svg class="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-medium text-stone-800">Phase 1 - Land</p>
+            <p class="text-xs text-stone-500">Complete</p>
+          </div>
+        </button>
+        <button onclick="switchPhase(2); toggleMobilePhase();" class="w-full p-3 flex items-center gap-3 hover:bg-amber-50 bg-amber-50/40 transition text-left">
+          <span class="w-7 h-7 rounded-full bg-amber-500 flex items-center justify-center shrink-0">
+            <span class="w-2.5 h-2.5 rounded-full bg-white"></span>
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-semibold text-stone-900">Phase 2 - Infrastructure</p>
+            <p class="text-xs text-amber-700 font-medium">In progress · current</p>
+          </div>
+        </button>
+        <button onclick="switchPhase(3); toggleMobilePhase();" class="w-full p-3 flex items-center gap-3 hover:bg-stone-50 transition text-left">
+          <span class="w-7 h-7 rounded-full bg-stone-200 flex items-center justify-center shrink-0">
+            <span class="text-stone-500 text-xs font-bold">3</span>
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-medium text-stone-700">Phase 3 - Home Building</p>
+            <p class="text-xs text-stone-500">Starts summer 2026</p>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- ================================================ -->
+    <!-- PHASE 1 PANEL (stub)                              -->
+    <!-- ================================================ -->
+    <div id="phase-panel-1" role="tabpanel" aria-labelledby="phase-tab-1" class="hidden">
+      <div class="bg-white rounded-xl border border-stone-200 p-6 shadow-sm text-center">
+        <span class="inline-block text-xs font-mono bg-stone-100 border border-stone-200 rounded px-2 py-1 text-stone-500 mb-4">Round 3 expands this section</span>
+        <h2 class="text-xl font-semibold text-stone-900 mb-2">Phase 1 - Land</h2>
+        <p class="text-sm text-stone-600 mb-4">Complete. Closed 2025-Q4. $700,000 paid. 8 sub-phases done.</p>
+        <p class="text-xs text-stone-400">Detail view (site selection, due diligence, ALTA, ESA, geotech, master planning, permitting, closing) coming in Round 3.</p>
+      </div>
+    </div>
+
+    <!-- ================================================ -->
+    <!-- PHASE 2 PANEL (active, existing content)          -->
+    <!-- ================================================ -->
+    <div id="phase-panel-2" role="tabpanel" aria-labelledby="phase-tab-2">
+
+    <!-- Phase header -->
+    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-5">
+      <div>
+        <h1 class="text-xl font-semibold text-stone-900">Phase 2 - Infrastructure</h1>
+        <p class="text-sm text-stone-500 mt-0.5">Silver Line / Abilene 1 &nbsp;·&nbsp; 12 sub-phases</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="text-right">
+          <p class="text-xs text-stone-400">Est. completion</p>
+          <p id="est-completion" class="font-serif font-semibold text-stone-900">2026-08-15</p>
+        </div>
+        <span class="text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200 rounded-full px-3 py-1">In progress</span>
+      </div>
+    </div>
+
+    <!-- Phase progress bar -->
+    <div class="mb-6 bg-white rounded-xl border border-stone-200 p-4 shadow-sm">
+      <div class="flex justify-between text-xs text-stone-500 mb-2">
+        <span>Progress across all sub-phases</span>
+        <span>1 of 12 in progress &nbsp;·&nbsp; 0 complete &nbsp;·&nbsp; 11 pending</span>
+      </div>
+      <div class="h-2 bg-stone-100 rounded-full overflow-hidden">
+        <div class="h-full phase-active-bar rounded-full" style="width:100%"></div>
+      </div>
+      <div class="flex justify-between text-xs text-stone-400 mt-1.5">
+        <span>Started 2026-05-01</span>
+        <span id="completion-label">Est. complete 2026-08-15</span>
+      </div>
+    </div>
+
+    <!-- CATEGORIES ACCORDION -->
+    <div class="space-y-2">
+
+      <!-- 1. Engineering & Survey -->
+      <div class="bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden">
+        <div class="category-header flex items-center gap-3 p-4" onclick="toggleCategory(this)">
+          <svg class="chevron open w-4 h-4 text-stone-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          <div class="flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-semibold text-stone-900 text-sm">Engineering &amp; Survey</span>
+              <span class="text-xs text-stone-400 font-mono">CSI 02 21 00</span>
+              <span class="text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200 rounded-full px-2 py-0.5">In progress</span>
+            </div>
+            <p class="text-xs text-stone-500 mt-0.5">Lopez Engineering &nbsp;·&nbsp; $42,000 contract</p>
+          </div>
+          <span class="text-xs text-stone-400">2 sub-phases</span>
+        </div>
+        <div class="category-body open">
+          <div class="border-t border-stone-100 pt-3 pb-4">
+            <ul class="ml-10 pl-5 border-l-2 border-stone-200 space-y-1">
+
+              <li class="flex items-center gap-3 py-2.5 px-3 rounded-md hover:bg-stone-50 transition min-h-[64px] text-sm">
+                <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+                <div class="flex-1">
+                  <span class="font-medium text-stone-800">Pre-construction survey + control monumentation</span>
+                  <div class="flex items-center gap-3 mt-0.5 flex-wrap text-sm text-stone-500">
+                    <span>Lopez Engineering</span>
+                    <span>·</span>
+                    <span>Due: 2026-05-20</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="entity-chip text-xs border border-stone-200 rounded px-2 py-1 bg-white cursor-pointer hover:border-amber-300">📄 2 docs</span>
+                </div>
+              </li>
+
+              <li class="flex items-center gap-3 py-2.5 px-3 rounded-md hover:bg-stone-50 transition min-h-[64px] text-sm">
+                <span class="w-2 h-2 rounded-full bg-stone-300 shrink-0"></span>
+                <div class="flex-1">
+                  <span class="font-medium text-stone-700">TPDES NOI filing (SWPPP trigger)</span>
+                  <div class="flex items-center gap-3 mt-0.5 flex-wrap text-sm text-stone-500">
+                    <span>TCEQ</span>
+                    <span>·</span>
+                    <span class="text-red-600 font-medium">Due: 2026-05-15</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="text-xs bg-red-50 border border-red-200 text-red-700 rounded px-2 py-0.5 font-medium">4 days</span>
+                  <button class="add-btn text-xs text-stone-600 border border-stone-200 bg-white rounded-md px-2.5 py-1 hover:bg-stone-50 hover:border-stone-300 transition flex items-center gap-1" title="Add contract, supplier, or photos">
+                    <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                    Add
+                  </button>
+                </div>
+              </li>
+
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Grading & Earthwork - THE CASCADE CATEGORY -->
+      <div class="bg-white rounded-xl border border-amber-200 shadow-sm overflow-hidden" id="grading-category">
+        <div class="category-header flex items-center gap-3 p-4" onclick="toggleCategory(this)">
+          <svg class="chevron open w-4 h-4 text-stone-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          <div class="flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-semibold text-stone-900 text-sm">Grading &amp; Earthwork</span>
+              <span class="text-xs text-stone-400 font-mono">CSI 31 20 00</span>
+              <span class="text-xs font-semibold bg-stone-100 text-stone-600 border border-stone-200 rounded-full px-2 py-0.5">Scheduled</span>
+            </div>
+            <p class="text-xs text-stone-500 mt-0.5">Lone Star Grading &nbsp;·&nbsp; $185,000 contract</p>
+          </div>
+          <span class="text-xs text-stone-400">3 sub-phases</span>
+        </div>
+        <div class="category-body open">
+          <div class="border-t border-stone-100 pt-3 pb-4">
+            <ul class="ml-10 pl-5 border-l-2 border-stone-200 space-y-1">
+
+              <!-- Cut & Fill - THE TRIGGER SUB-PHASE -->
+              <li class="flex flex-col gap-2 py-3 px-3 rounded-md hover:bg-stone-50 transition min-h-[64px] text-sm" id="cutfill-row">
+                <div class="flex items-start gap-3">
+                  <span class="w-2 h-2 rounded-full bg-stone-300 mt-1.5 shrink-0"></span>
+                  <div class="flex-1">
+                    <span class="font-semibold text-stone-900">Cut &amp; Fill (Mass Grading)</span>
+                    <div class="flex items-center gap-3 mt-0.5 flex-wrap text-sm text-stone-500">
+                      <span>Lone Star Grading</span>
+                      <span>·</span>
+                      <span id="cutfill-date" class="date-cell font-medium">Due: 2026-06-01</span>
+                      <span>·</span>
+                      <span>$145,000</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 mt-2 flex-wrap">
+                      <span class="entity-chip text-xs border border-stone-200 rounded px-2 py-1 bg-white cursor-pointer">📄 Contract</span>
+                      <span class="entity-chip text-xs border border-stone-200 rounded px-2 py-1 bg-white cursor-pointer">🏗️ Lone Star Grading</span>
+                      <span class="entity-chip text-xs border border-stone-200 rounded px-2 py-1 bg-white cursor-pointer">📷 0 photos</span>
+                    </div>
+                  </div>
+                  <!-- SIMULATE BUTTON -->
+                  <button id="simulate-btn" class="simulate-btn shrink-0 text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-white rounded-lg px-3 py-2 transition whitespace-nowrap" onclick="runCascade()">
+                    Simulate 5-day delay
+                  </button>
+                </div>
+              </li>
+
+              <!-- Lime Stabilization -->
+              <li class="flex items-center gap-3 py-2.5 px-3 rounded-md hover:bg-stone-50 transition min-h-[64px] text-sm">
+                <span class="w-2 h-2 rounded-full bg-stone-300 shrink-0"></span>
+                <div class="flex-1">
+                  <span class="font-medium text-stone-700">Lime / cement subgrade stabilization</span>
+                  <div class="flex items-center gap-3 mt-0.5 flex-wrap text-sm text-stone-500">
+                    <span>Lone Star Grading</span>
+                    <span>·</span>
+                    <span>Due: 2026-06-15</span>
+                    <span>·</span>
+                    <span>$40,000</span>
+                  </div>
+                </div>
+                <button class="add-btn shrink-0 text-xs text-stone-600 border border-stone-200 bg-white rounded-md px-2.5 py-1 hover:bg-stone-50 hover:border-stone-300 transition flex items-center gap-1" title="Add contract, supplier, or photos">
+                  <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                  Add
+                </button>
+              </li>
+
+              <!-- Detention pond -->
+              <li class="flex items-center gap-3 py-2.5 px-3 rounded-md hover:bg-stone-50 transition min-h-[64px] text-sm">
+                <span class="w-2 h-2 rounded-full bg-stone-300 shrink-0"></span>
+                <div class="flex-1">
+                  <span class="font-medium text-stone-700">Detention / retention pond construction</span>
+                  <div class="flex items-center gap-3 mt-0.5 flex-wrap text-sm text-stone-500">
+                    <span>Lone Star Grading</span>
+                    <span>·</span>
+                    <span>Due: 2026-06-20</span>
+                  </div>
+                </div>
+                <button class="add-btn shrink-0 text-xs text-stone-600 border border-stone-200 bg-white rounded-md px-2.5 py-1 hover:bg-stone-50 hover:border-stone-300 transition flex items-center gap-1" title="Add contract, supplier, or photos">
+                  <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                  Add
+                </button>
+              </li>
+
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Erosion & Sediment Control - CASCADE TARGET -->
+      <div class="bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden cascade-row" id="erosion-row">
+        <div class="category-header flex items-center gap-3 p-4" onclick="toggleCategory(this)">
+          <svg class="chevron w-4 h-4 text-stone-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          <div class="flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-semibold text-stone-900 text-sm">Erosion &amp; Sediment Control</span>
+              <span class="text-xs text-stone-400 font-mono">CSI 31 25 00</span>
+              <span class="text-xs font-semibold bg-stone-100 text-stone-600 border border-stone-200 rounded-full px-2 py-0.5">Scheduled</span>
+            </div>
+            <p class="text-xs text-stone-500 mt-0.5">Lopez Engineering &nbsp;·&nbsp; TCEQ TPDES compliance</p>
+          </div>
+          <div class="flex flex-col items-end gap-1">
+            <span id="erosion-date" class="text-xs date-cell text-stone-500">Plan submission: 2026-05-15</span>
+            <span id="erosion-compliance" class="text-xs date-cell text-stone-500 hidden">Compliance check: 2026-06-08</span>
+          </div>
+        </div>
+        <div class="category-body">
+          <div class="border-t border-stone-100 px-4 pb-3 pt-2">
+            <div id="erosion-reason" class="cascade-reason items-start gap-2 mb-2 p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900">
+              <svg class="w-3.5 h-3.5 text-amber-600 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              <span><strong>Compliance check moves to 2026-06-08</strong> (was 2026-06-03). Grading rough cut is a dependency: SWPPP compliance verification cannot begin until grading is substantially complete.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Wet Utilities - CASCADE TARGET -->
+      <div class="bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden cascade-row" id="wet-util-row">
+        <div class="category-header flex items-center gap-3 p-4" onclick="toggleCategory(this)">
+          <svg class="chevron w-4 h-4 text-stone-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          <div class="flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-semibold text-stone-900 text-sm">Wet Utilities (Water / Sewer / Storm)</span>
+              <span class="text-xs text-stone-400 font-mono">CSI 33 10 00 / 33 30 00 / 33 40 00</span>
+              <span class="text-xs font-semibold bg-stone-100 text-stone-600 border border-stone-200 rounded-full px-2 py-0.5">Scheduled</span>
+            </div>
+            <p class="text-xs text-stone-500 mt-0.5">Abilene Utility Contractors &nbsp;·&nbsp; $310,000 contract</p>
+          </div>
+          <span id="wet-util-date" class="text-xs date-cell text-stone-500 shrink-0">Trenching: 2026-06-15</span>
+        </div>
+        <div class="category-body">
+          <div class="border-t border-stone-100 px-4 pb-3 pt-2">
+            <div id="wet-util-reason" class="cascade-reason items-start gap-2 mb-2 p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900">
+              <svg class="w-3.5 h-3.5 text-amber-600 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              <span><strong>Wet utility trenching moves to 2026-06-20</strong> (was 2026-06-15). Utility trench cannot open until mass grading rough cut is complete and grade stakes are set by survey.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. Dry Utilities - CASCADE TARGET -->
+      <div class="bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden cascade-row" id="dry-util-row">
+        <div class="category-header flex items-center gap-3 p-4" onclick="toggleCategory(this)">
+          <svg class="chevron w-4 h-4 text-stone-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          <div class="flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-semibold text-stone-900 text-sm">Dry Utilities (Electric / Gas / Telecom)</span>
+              <span class="text-xs text-stone-400 font-mono">CSI 33 70 00 / 33 50 00 / 33 80 00</span>
+              <span class="text-xs font-semibold bg-stone-100 text-stone-600 border border-stone-200 rounded-full px-2 py-0.5">Scheduled</span>
+            </div>
+            <p class="text-xs text-stone-500 mt-0.5">Oncor / Atmos / Spectrum joint trench &nbsp;·&nbsp; $95,000 est.</p>
+          </div>
+          <span id="dry-util-date" class="text-xs date-cell text-stone-500 shrink-0">Joint trench: 2026-07-01</span>
+        </div>
+        <div class="category-body">
+          <div class="border-t border-stone-100 px-4 pb-3 pt-2">
+            <div id="dry-util-reason" class="cascade-reason items-start gap-2 mb-2 p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900">
+              <svg class="w-3.5 h-3.5 text-amber-600 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              <span><strong>Dry utility joint trench moves to 2026-07-06</strong> (was 2026-07-01). Oncor requires wet utility trench to be complete and backfilled before scheduling joint trench to avoid parallel excavation conflicts.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. Roads & Paving - CASCADE TARGET -->
+      <div class="bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden cascade-row" id="roads-row">
+        <div class="category-header flex items-center gap-3 p-4" onclick="toggleCategory(this)">
+          <svg class="chevron w-4 h-4 text-stone-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          <div class="flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-semibold text-stone-900 text-sm">Roads &amp; Paving</span>
+              <span class="text-xs text-stone-400 font-mono">CSI 32 10 00</span>
+              <span class="text-xs font-semibold bg-stone-100 text-stone-600 border border-stone-200 rounded-full px-2 py-0.5">Scheduled</span>
+            </div>
+            <p class="text-xs text-stone-500 mt-0.5">West Texas Paving &nbsp;·&nbsp; $220,000 contract</p>
+          </div>
+          <span id="roads-date" class="text-xs date-cell text-stone-500 shrink-0">Sub-base: 2026-07-20</span>
+        </div>
+        <div class="category-body">
+          <div class="border-t border-stone-100 px-4 pb-3 pt-2">
+            <div id="roads-reason" class="cascade-reason items-start gap-2 mb-2 p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900">
+              <svg class="w-3.5 h-3.5 text-amber-600 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              <span><strong>Roads sub-base moves to 2026-07-25</strong> (was 2026-07-20). Subgrade proof-roll and density testing must follow grading completion. Every day of earthwork delay cascades to road sub-base start.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 7. Curbs / Gutters / Sidewalks -->
+      <div class="bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden">
+        <div class="category-header flex items-center gap-3 p-4" onclick="toggleCategory(this)">
+          <svg class="chevron w-4 h-4 text-stone-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          <div class="flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-semibold text-stone-900 text-sm">Curbs / Gutters / Sidewalks</span>
+              <span class="text-xs text-stone-400 font-mono">CSI 32 16 00</span>
+              <span class="text-xs font-semibold bg-stone-100 text-stone-600 border border-stone-200 rounded-full px-2 py-0.5">Pending</span>
+            </div>
+            <p class="text-xs text-stone-500 mt-0.5">Abilene Concrete &nbsp;·&nbsp; TBD contract</p>
+          </div>
+          <span class="text-xs text-stone-500">Aug 2026</span>
+        </div>
+        <div class="category-body">
+          <div class="border-t border-stone-100 px-4 pb-3 pt-2 text-xs text-stone-400">No sub-phases configured yet. Add after paving contract signed.</div>
+        </div>
+      </div>
+
+      <!-- 8. Street Lighting -->
+      <div class="bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden">
+        <div class="category-header flex items-center gap-3 p-4" onclick="toggleCategory(this)">
+          <svg class="chevron w-4 h-4 text-stone-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          <div class="flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-semibold text-stone-900 text-sm">Street Lighting</span>
+              <span class="text-xs text-stone-400 font-mono">CSI 26 56 00</span>
+              <span class="text-xs font-semibold bg-stone-100 text-stone-600 border border-stone-200 rounded-full px-2 py-0.5">Pending</span>
+            </div>
+            <p class="text-xs text-stone-500 mt-0.5">Oncor coordination required</p>
+          </div>
+        </div>
+        <div class="category-body">
+          <div class="border-t border-stone-100 px-4 pb-3 pt-2 text-xs text-stone-400">Follows dry utility install. Schedule TBD with Oncor.</div>
+        </div>
+      </div>
+
+      <!-- 9. Landscaping -->
+      <div class="bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden">
+        <div class="category-header flex items-center gap-3 p-4" onclick="toggleCategory(this)">
+          <svg class="chevron w-4 h-4 text-stone-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          <div class="flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-semibold text-stone-900 text-sm">Landscaping</span>
+              <span class="text-xs text-stone-400 font-mono">CSI 32 90 00</span>
+              <span class="text-xs font-semibold bg-stone-100 text-stone-600 border border-stone-200 rounded-full px-2 py-0.5">Pending</span>
+            </div>
+            <p class="text-xs text-stone-500 mt-0.5">Common area + entry monumentation</p>
+          </div>
+        </div>
+        <div class="category-body">
+          <div class="border-t border-stone-100 px-4 pb-3 pt-2 text-xs text-stone-400">Staged with model home opening. Bid in Q3 2026.</div>
+        </div>
+      </div>
+
+      <!-- 10. Permitting & Approvals -->
+      <div class="bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden">
+        <div class="category-header flex items-center gap-3 p-4" onclick="toggleCategory(this)">
+          <svg class="chevron w-4 h-4 text-stone-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          <div class="flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-semibold text-stone-900 text-sm">Permitting &amp; Approvals</span>
+              <span class="text-xs text-stone-400 font-mono">Parallel track</span>
+              <span class="text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200 rounded-full px-2 py-0.5">In progress</span>
+            </div>
+            <p class="text-xs text-stone-500 mt-0.5">TCEQ / City of Abilene / TxDOT</p>
+          </div>
+        </div>
+        <div class="category-body">
+          <div class="border-t border-stone-100 px-4 pb-3 pt-2 space-y-2">
+            <div class="flex items-center gap-3 text-sm py-1.5">
+              <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+              <span class="flex-1 text-stone-700">TPDES NOI (TCEQ)</span>
+              <span class="text-xs text-red-600 font-medium">Due 2026-05-15</span>
+            </div>
+            <div class="flex items-center gap-3 text-sm py-1.5">
+              <span class="w-2 h-2 rounded-full bg-stone-300 shrink-0"></span>
+              <span class="flex-1 text-stone-700">City horizontal permit set</span>
+              <span class="text-xs text-stone-500">Due 2026-06-01</span>
+            </div>
+            <div class="flex items-center gap-3 text-sm py-1.5">
+              <span class="w-2 h-2 rounded-full bg-stone-300 shrink-0"></span>
+              <span class="flex-1 text-stone-700">TxDOT access permit (state road tie-in)</span>
+              <span class="text-xs text-stone-500">Due 2026-06-15</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 11. Inspections & Testing -->
+      <div class="bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden">
+        <div class="category-header flex items-center gap-3 p-4" onclick="toggleCategory(this)">
+          <svg class="chevron w-4 h-4 text-stone-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          <div class="flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-semibold text-stone-900 text-sm">Inspections &amp; Testing</span>
+              <span class="text-xs text-stone-400 font-mono">CSI 01 40 00</span>
+              <span class="text-xs font-semibold bg-stone-100 text-stone-600 border border-stone-200 rounded-full px-2 py-0.5">Ongoing</span>
+            </div>
+            <p class="text-xs text-stone-500 mt-0.5">City + TCEQ + testing lab (parallel throughout)</p>
+          </div>
+        </div>
+        <div class="category-body">
+          <div class="border-t border-stone-100 px-4 pb-3 pt-2 text-xs text-stone-400">Density testing, hydrostatic, mandrel, disinfection. Runs parallel to all Phase 2 work.</div>
+        </div>
+      </div>
+
+      <!-- 12. Final Acceptance & Dedication -->
+      <div class="bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden opacity-60">
+        <div class="category-header flex items-center gap-3 p-4" onclick="toggleCategory(this)">
+          <svg class="chevron w-4 h-4 text-stone-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          <div class="flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-semibold text-stone-900 text-sm">Final Acceptance &amp; Dedication</span>
+              <span class="text-xs text-stone-400 font-mono">City milestone</span>
+              <span class="text-xs font-semibold bg-stone-100 text-stone-500 border border-stone-200 rounded-full px-2 py-0.5">Not started</span>
+            </div>
+            <p class="text-xs text-stone-500 mt-0.5">As-builts, maintenance bond, city acceptance</p>
+          </div>
+          <span id="final-accept-date" class="text-xs date-cell text-stone-400">Est. 2026-08-15</span>
+        </div>
+        <div class="category-body">
+          <div class="border-t border-stone-100 px-4 pb-3 pt-2 text-xs text-stone-400">As-built survey, punch list, maintenance bond posting, city council acceptance vote.</div>
+        </div>
+      </div>
+
+    </div><!-- /categories -->
+
+    <!-- CASCADE SUMMARY BANNER - hidden until triggered -->
+    <div id="cascade-banner" class="hidden mt-5 bg-amber-50 border border-amber-300 rounded-xl p-4 shadow-sm">
+      <div class="flex items-start gap-3">
+        <svg class="w-5 h-5 text-amber-600 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        <div>
+          <p class="font-semibold text-amber-900 text-sm">5-day delay on Cut &amp; Fill cascades to 4 dependent items</p>
+          <p class="text-xs text-amber-700 mt-1">Phase 2 estimated completion shifted: <strong>2026-08-15 → 2026-08-20</strong>. All dates are automatically recalculated from dependencies. No manual edits needed.</p>
+          <div class="mt-3 flex flex-wrap gap-2 text-xs">
+            <span class="bg-white border border-amber-200 rounded px-2 py-1 text-amber-900">Erosion compliance: Jun 3 → Jun 8</span>
+            <span class="bg-white border border-amber-200 rounded px-2 py-1 text-amber-900">Wet utility trench: Jun 15 → Jun 20</span>
+            <span class="bg-white border border-amber-200 rounded px-2 py-1 text-amber-900">Dry utility joint trench: Jul 1 → Jul 6</span>
+            <span class="bg-white border border-amber-200 rounded px-2 py-1 text-amber-900">Roads sub-base: Jul 20 → Jul 25</span>
+          </div>
+          <button onclick="resetCascade()" class="mt-3 text-xs text-amber-700 border border-amber-300 rounded px-3 py-1.5 hover:bg-amber-100 transition">Reset simulation</button>
+        </div>
+      </div>
+    </div>
+
+    </div><!-- /phase-panel-2 -->
+
+    <!-- ================================================ -->
+    <!-- PHASE 3 PANEL (stub)                              -->
+    <!-- ================================================ -->
+    <div id="phase-panel-3" role="tabpanel" aria-labelledby="phase-tab-3" class="hidden">
+      <div class="bg-white rounded-xl border border-stone-200 p-6 shadow-sm text-center">
+        <span class="inline-block text-xs font-mono bg-stone-100 border border-stone-200 rounded px-2 py-1 text-stone-500 mb-4">Round 3 expands this section</span>
+        <h2 class="text-xl font-semibold text-stone-900 mb-2">Phase 3 - Home Building</h2>
+        <p class="text-sm text-stone-600 mb-2">Starts summer 2026. 72 lots planned.</p>
+        <p class="text-sm text-stone-600 mb-4">Per-lot economics: $324,082 cost / $420,000 sell / ~$79,118 profit. Draw schedule TBD.</p>
+        <p class="text-xs text-stone-400">Lot grid, draw schedule template, supplier assignments, and per-lot tracking coming in Round 3.</p>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="px-4 md:px-8 py-4 border-t border-stone-200 flex items-center justify-between text-xs text-stone-400 mt-6">
+    <span>UpStone Tracker &nbsp;·&nbsp; Built for builders. Honest with investors.</span>
+    <span class="bg-stone-100 border border-stone-200 rounded px-2 py-1 font-mono">Demo data</span>
+  </footer>
+
+  <script>
+    // ─── Phase stepper navigation ───────────────────────────────
+    const PHASE_LABELS = {
+      1: { name: 'Phase 1: Land', mobileShort: 'Phase 1 - Land', status: 'Complete' },
+      2: { name: 'Phase 2: Infrastructure', mobileShort: 'Phase 2 - Infrastructure', status: 'In progress' },
+      3: { name: 'Phase 3: Home Building', mobileShort: 'Phase 3 - Home Building', status: 'Starts summer 2026' }
+    };
+
+    function switchPhase(n) {
+      // Hide all panels
+      [1, 2, 3].forEach(i => {
+        const panel = document.getElementById('phase-panel-' + i);
+        const tab = document.getElementById('phase-tab-' + i);
+        if (panel) panel.classList.add('hidden');
+        if (tab) tab.setAttribute('aria-selected', 'false');
+      });
+      // Show the selected panel
+      const activePanel = document.getElementById('phase-panel-' + n);
+      const activeTab = document.getElementById('phase-tab-' + n);
+      if (activePanel) activePanel.classList.remove('hidden');
+      if (activeTab) activeTab.setAttribute('aria-selected', 'true');
+
+      // Update breadcrumb
+      const crumb = document.getElementById('breadcrumb-phase');
+      if (crumb) crumb.textContent = 'Abilene 1 - ' + PHASE_LABELS[n].name;
+
+      // Update mobile dropdown trigger label
+      const mName = document.getElementById('mobile-phase-name');
+      const mStatus = document.getElementById('mobile-phase-status');
+      if (mName) mName.textContent = PHASE_LABELS[n].mobileShort;
+      if (mStatus) mStatus.textContent = PHASE_LABELS[n].status;
+
+      // Scroll to top of content area
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleMobilePhase() {
+      const dd = document.getElementById('mobile-phase-dropdown');
+      const trig = document.getElementById('mobile-phase-trigger');
+      const chev = document.getElementById('mobile-chevron');
+      if (!dd || !trig) return;
+      const isOpen = !dd.classList.contains('hidden');
+      dd.classList.toggle('hidden', isOpen);
+      trig.setAttribute('aria-expanded', String(!isOpen));
+      if (chev) chev.style.transform = isOpen ? '' : 'rotate(180deg)';
+    }
+
+    // Keyboard nav for stepper tabs (arrow keys)
+    document.addEventListener('keydown', (e) => {
+      const active = document.activeElement;
+      if (!active || !active.id || !active.id.startsWith('phase-tab-')) return;
+      const current = parseInt(active.id.split('-').pop(), 10);
+      if (e.key === 'ArrowRight' && current < 3) {
+        document.getElementById('phase-tab-' + (current + 1)).focus();
+        e.preventDefault();
+      } else if (e.key === 'ArrowLeft' && current > 1) {
+        document.getElementById('phase-tab-' + (current - 1)).focus();
+        e.preventDefault();
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        switchPhase(current);
+        e.preventDefault();
+      }
+    });
+
+    // ─── Accordion toggle ───────────────────────────────────────
+    function toggleCategory(header) {
+      const body = header.nextElementSibling;
+      const chevron = header.querySelector('.chevron');
+      if (!body) return;
+      const isOpen = body.classList.contains('open');
+      body.classList.toggle('open', !isOpen);
+      if (chevron) chevron.classList.toggle('open', !isOpen);
+    }
+
+    // ─── Cascade simulation ─────────────────────────────────────
+    let cascadeFired = false;
+
+    function runCascade() {
+      if (cascadeFired) return;
+      cascadeFired = true;
+
+      const btn = document.getElementById('simulate-btn');
+      btn.textContent = 'Simulating...';
+      btn.disabled = true;
+      btn.classList.remove('simulate-btn');
+      btn.classList.add('opacity-60', 'cursor-not-allowed');
+
+      // Step 1: highlight Cut & Fill row
+      const cutfillRow = document.getElementById('cutfill-row');
+      cutfillRow.classList.add('cascade-highlight');
+
+      const steps = [
+        {
+          delay: 500,
+          fn: () => {
+            // Update Cut & Fill date display
+            document.getElementById('cutfill-date').textContent = 'Due: 2026-06-06 (+5 days)';
+            document.getElementById('cutfill-date').classList.add('text-amber-700', 'font-semibold');
+          }
+        },
+        {
+          delay: 900,
+          fn: () => {
+            // Erosion row
+            const row = document.getElementById('erosion-row');
+            row.classList.add('cascade-highlight');
+            // Open the body
+            const body = row.querySelector('.category-body');
+            const chevron = row.querySelector('.chevron');
+            body.classList.add('open');
+            if (chevron) chevron.classList.add('open');
+            // Update date
+            const dateEl = document.getElementById('erosion-date');
+            dateEl.textContent = 'Plan submission: 2026-05-15';
+            const compEl = document.getElementById('erosion-compliance');
+            compEl.classList.remove('hidden');
+            compEl.textContent = 'Compliance check: 2026-06-08 (+5 days)';
+            compEl.classList.add('text-amber-700', 'font-semibold');
+            // Show reason
+            const reason = document.getElementById('erosion-reason');
+            reason.classList.add('show');
+          }
+        },
+        {
+          delay: 1400,
+          fn: () => {
+            // Wet utilities
+            const row = document.getElementById('wet-util-row');
+            row.classList.add('cascade-highlight');
+            const body = row.querySelector('.category-body');
+            const chevron = row.querySelector('.chevron');
+            body.classList.add('open');
+            if (chevron) chevron.classList.add('open');
+            const dateEl = document.getElementById('wet-util-date');
+            dateEl.textContent = 'Trenching: 2026-06-20 (+5 days)';
+            dateEl.classList.add('text-amber-700', 'font-semibold');
+            document.getElementById('wet-util-reason').classList.add('show');
+          }
+        },
+        {
+          delay: 1900,
+          fn: () => {
+            // Dry utilities
+            const row = document.getElementById('dry-util-row');
+            row.classList.add('cascade-highlight');
+            const body = row.querySelector('.category-body');
+            const chevron = row.querySelector('.chevron');
+            body.classList.add('open');
+            if (chevron) chevron.classList.add('open');
+            const dateEl = document.getElementById('dry-util-date');
+            dateEl.textContent = 'Joint trench: 2026-07-06 (+5 days)';
+            dateEl.classList.add('text-amber-700', 'font-semibold');
+            document.getElementById('dry-util-reason').classList.add('show');
+          }
+        },
+        {
+          delay: 2400,
+          fn: () => {
+            // Roads
+            const row = document.getElementById('roads-row');
+            row.classList.add('cascade-highlight');
+            const body = row.querySelector('.category-body');
+            const chevron = row.querySelector('.chevron');
+            body.classList.add('open');
+            if (chevron) chevron.classList.add('open');
+            const dateEl = document.getElementById('roads-date');
+            dateEl.textContent = 'Sub-base: 2026-07-25 (+5 days)';
+            dateEl.classList.add('text-amber-700', 'font-semibold');
+            document.getElementById('roads-reason').classList.add('show');
+          }
+        },
+        {
+          delay: 2900,
+          fn: () => {
+            // Final: update Phase 2 completion
+            document.getElementById('est-completion').textContent = '2026-08-20';
+            document.getElementById('est-completion').classList.add('text-amber-700');
+            document.getElementById('completion-label').textContent = 'Est. complete 2026-08-20 (+5 days)';
+            document.getElementById('completion-label').classList.add('text-amber-700', 'font-semibold');
+            document.getElementById('final-accept-date').textContent = 'Est. 2026-08-20';
+
+            // Show summary banner
+            document.getElementById('cascade-banner').classList.remove('hidden');
+
+            // Update button
+            btn.textContent = 'Delay simulated';
+            btn.classList.remove('opacity-60', 'cursor-not-allowed');
+            btn.classList.add('bg-stone-500', 'cursor-default');
+            btn.style.animation = 'none';
+            btn.disabled = false;
+          }
+        }
+      ];
+
+      steps.forEach(({ delay, fn }) => setTimeout(fn, delay));
+    }
+
+    function resetCascade() {
+      location.reload();
+    }
+  </script>
+</body>
+</html>
